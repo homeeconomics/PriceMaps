@@ -37,9 +37,12 @@ jobs:
     - name: Check for updates
       id: check
       run: |
-        python scripts/check_for_updates.py
-        # Capture the output to determine if there's new data
-        if grep -q "NEW_DATA=true" <<< "$(python scripts/check_for_updates.py)"; then
+        # Run check once with --check-only flag (doesn't save metadata yet)
+        output=$(python scripts/check_for_updates.py --check-only)
+        echo "$output"
+
+        # Check if there's new data
+        if echo "$output" | grep -q "NEW_DATA=true"; then
           echo "new_data=true" >> $GITHUB_OUTPUT
         else
           echo "new_data=false" >> $GITHUB_OUTPUT
@@ -70,6 +73,12 @@ jobs:
       if: steps.check.outputs.new_data == 'true'
       run: |
         python scripts/create_sophisticated_map.py
+
+    - name: Save metadata after successful generation
+      if: steps.check.outputs.new_data == 'true'
+      run: |
+        # Now save metadata since maps were generated successfully
+        python scripts/check_for_updates.py
 
     - name: Commit and push changes
       if: steps.check.outputs.new_data == 'true'
