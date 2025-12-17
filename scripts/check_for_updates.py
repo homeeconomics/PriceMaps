@@ -15,7 +15,7 @@ def get_latest_date_from_zillow():
     """Fetch just the header row to check the latest date column"""
     try:
         # Stream the file to avoid downloading everything
-        response = requests.get(ZILLOW_URL, stream=True)
+        response = requests.get(ZILLOW_URL, stream=True, timeout=30)
         response.raise_for_status()
 
         # Get just the first line (header)
@@ -23,15 +23,22 @@ def get_latest_date_from_zillow():
         columns = header_line.split(',')
 
         # Last column should be the most recent date
-        latest_date_str = columns[-1]
+        # Strip quotes and whitespace that may be present in CSV
+        latest_date_str = columns[-1].strip().strip('"').strip("'")
 
         # Parse date (format: YYYY-MM-DD)
         latest_date = datetime.strptime(latest_date_str, "%Y-%m-%d")
 
         return latest_date_str, latest_date
 
+    except requests.exceptions.RequestException as e:
+        print(f"Network error fetching Zillow data: {e}")
+        return None, None
+    except (ValueError, IndexError) as e:
+        print(f"Error parsing Zillow data header: {e}")
+        return None, None
     except Exception as e:
-        print(f"Error fetching Zillow data: {e}")
+        print(f"Unexpected error fetching Zillow data: {e}")
         return None, None
 
 def get_stored_date():
@@ -60,7 +67,9 @@ def main():
 
     if not latest_date_str:
         print("Failed to fetch latest date from Zillow")
-        return 1
+        print("NEW_DATA=false")
+        # Return 0 so workflow continues - we just won't have new data
+        return 0
 
     stored_date = get_stored_date()
 

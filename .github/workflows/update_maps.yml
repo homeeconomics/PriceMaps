@@ -37,9 +37,11 @@ jobs:
     - name: Check for updates
       id: check
       run: |
-        python scripts/check_for_updates.py
-        # Capture the output to determine if there's new data
-        if grep -q "NEW_DATA=true" <<< "$(python scripts/check_for_updates.py)"; then
+        # Capture the output from a single run
+        OUTPUT=$(python scripts/check_for_updates.py)
+        echo "$OUTPUT"
+        # Check if there's new data
+        if echo "$OUTPUT" | grep -q "NEW_DATA=true"; then
           echo "new_data=true" >> $GITHUB_OUTPUT
         else
           echo "new_data=false" >> $GITHUB_OUTPUT
